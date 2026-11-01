@@ -502,6 +502,24 @@ export class AnalyticsService {
       return { tracked: false, reason: "nguoi-nha" };
     }
 
+    const visitorHash = this.visitorHash(input.ip, ua);
+
+    // Chặn click đúp (debounce 3s): khách chạm đúp hoặc vuốt trượt dính nút
+    const baGiayTruoc = new Date(Date.now() - 3000);
+    const daBamGanDay = this.prisma.koiContactClick.findFirst
+      ? await this.prisma.koiContactClick.findFirst({
+          where: {
+            visitorHash,
+            channel: input.channel,
+            createdAt: { gte: baGiayTruoc },
+          },
+          select: { id: true },
+        })
+      : null;
+    if (daBamGanDay) {
+      return { tracked: true, deduped: true };
+    }
+
     await this.prisma.koiContactClick.create({
       data: {
         channel: input.channel,
@@ -509,7 +527,7 @@ export class AnalyticsService {
         source: this.nguon(input.referrer ?? null, input.host, input.path),
         referrer: input.referrer ? input.referrer.slice(0, 500) : null,
         device: this.thietBi(ua),
-        visitorHash: this.visitorHash(input.ip, ua),
+        visitorHash,
         productName: input.productName ? input.productName.slice(0, 200) : null,
         adToken: input.adToken ? input.adToken.slice(0, 64) : null,
       },
@@ -1332,6 +1350,7 @@ export class AnalyticsService {
           device: true,
           productName: true,
           createdAt: true,
+          visitorHash: true,
         },
       }),
     ]);
@@ -1340,6 +1359,69 @@ export class AnalyticsService {
     // đồng nhất: backend trả giá trị máy, panel lo phần chữ. Trả nhãn từ đây là
     // hai nơi cùng đặt tên cho một thứ, sớm muộn lệch nhau.
     const gop = gomKenhLienHe(tho as CuBamTho[]);
+
+    // Trùng IP / visitorHash thì chỉ tính 1 cú bấm (lấy mốc mới nhất của khách đó)
+    const daGop = new Map<
+      string,
+      {
+        channel: string;
+        nhan: string;
+        source: string;
+        path: string;
+        device: string;
+        productName: string | null;
+        luc: string;
+        soLan: number;
+        channels: Set<string>;
+      }
+    >();
+
+    for (const r of ganNhat) {
+      const vh =
+        (r as any).visitorHash ||
+        `${r.channel}-${r.path}-${r.createdAt.getTime()}`;
+      const cu = daGop.get(vh);
+      if (cu) {
+        cu.soLan++;
+        cu.channels.add(r.channel);
+        if (!cu.productName && r.productName) {
+          cu.productName = r.productName;
+        }
+      } else {
+        daGop.set(vh, {
+          channel: r.channel,
+          nhan: laKenhHopLe(r.channel) ? NHAN_KENH[r.channel] : r.channel,
+          source: r.source,
+          path: r.path,
+          device: r.device,
+          productName: r.productName,
+          luc: r.createdAt.toISOString(),
+          soLan: 1,
+          channels: new Set([r.channel]),
+        });
+      }
+    }
+
+    const ganNhatLocTrung = Array.from(daGop.values()).map((item) => {
+      let nhanKenh = item.nhan;
+      if (item.channels.size > 1) {
+        nhanKenh = Array.from(item.channels)
+          .map((c) => (laKenhHopLe(c) ? NHAN_KENH[c] : c))
+          .join(", ");
+      }
+      if (item.soLan > 1) {
+        nhanKenh += ` (x${item.soLan})`;
+      }
+      return {
+        channel: item.channel,
+        nhan: nhanKenh,
+        source: item.source,
+        path: item.path,
+        device: item.device,
+        productName: item.productName,
+        luc: item.luc,
+      };
+    });
 
     return {
       ...gop,
@@ -1352,15 +1434,7 @@ export class AnalyticsService {
       // ở chỗ danh sách kênh do backend chốt (đúng ba giá trị), còn nhãn nguồn
       // panel đã có sẵn.
       nhanKenh: NHAN_KENH,
-      ganNhat: ganNhat.map((r) => ({
-        channel: r.channel,
-        nhan: laKenhHopLe(r.channel) ? NHAN_KENH[r.channel] : r.channel,
-        source: r.source,
-        path: r.path,
-        device: r.device,
-        productName: r.productName,
-        luc: r.createdAt.toISOString(),
-      })),
+      ganNhat: ganNhatLocTrung,
     };
   }
 
