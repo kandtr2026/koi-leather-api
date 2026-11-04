@@ -889,10 +889,17 @@ export class AdsService {
     return "7732404856";
   }
 
+  /**
+   * EventSource của Data Manager API (WEB=1, PHONE=4, MESSAGE=6).
+   *
+   * WhatsApp là kênh NHẮN TIN như Zalo/Messenger. Trước 04/11/2026 nó rơi xuống
+   * "WEB" vì thiếu trong danh sách, mà trang /en/bespoke-singapore/ chỉ có nút
+   * WhatsApp — mọi chuyển đổi offline từ trang đó bị khai sai nguồn.
+   */
   private eventSource(channel?: string | null): "WEB" | "PHONE" | "MESSAGE" {
     const c = String(channel || "").toLowerCase();
     if (c === "phone" || c === "call") return "PHONE";
-    if (c === "zalo" || c === "messenger" || c === "message") return "MESSAGE";
+    if (c === "zalo" || c === "messenger" || c === "whatsapp" || c === "message") return "MESSAGE";
     return "WEB";
   }
 
