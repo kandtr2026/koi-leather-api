@@ -1313,6 +1313,12 @@ export class AnalyticsService {
         productName: string | null;
         luc: string;
       }[];
+      /**
+       * Khách để lại liên hệ ĐẾN TỪ ĐÂU (bản đồ): gom theo khu vực (GeoIP tới
+       * mức tỉnh/nước). `ten` khớp CHÍNH XÁC tên bên geo.ts để panel chấm đúng
+       * toạ độ. NULL → "Không biết". Xem truy vấn join bên dưới.
+       */
+      theoKhuVuc: { ten: string; khach: number; luot: number }[];
     }
   > {
     // Kẹp lại y hệt controller — cố ý trùng, vì hàm này công khai còn gọi từ
@@ -1325,7 +1331,7 @@ export class AnalyticsService {
     // cần cả kỳ, còn bảng hiện chủ shop muốn XEM HẾT mọi cú bấm (heoiu phân
     // trang 100 dòng phía hiển thị) nên cũng cần cả kỳ. Giữ hai truy vấn riêng:
     // bảng gộp chỉ cần bốn cột nhẹ, chở chung thì vừa nặng vừa lẫn việc.
-    const [tho, ganNhat] = await Promise.all([
+    const [tho, ganNhat, vungTho] = await Promise.all([
       this.prisma.koiContactClick.findMany({
         where: { createdAt: { gte: tu } },
         select: {
@@ -1353,6 +1359,27 @@ export class AnalyticsService {
           visitorHash: true,
         },
       }),
+      // Khách LIÊN HỆ đến từ đâu (bản đồ): bảng koi_contact_clicks KHÔNG lưu khu
+      // vực, chỉ koi_page_views lưu (cột khuVuc từ GeoIP). Nên join cú bấm ↔ lượt
+      // xem CÙNG visitorHash + CÙNG ngày để lấy vùng của người đó. `.catch([])`
+      // để lỗi truy vấn vùng không làm sập cả panel Liên hệ.
+      this.prisma.$queryRaw<{ khu: string; nguoi: number; lan: number }[]>`
+        WITH cc AS (
+          SELECT "visitorHash" AS vh, "createdAt"::date AS d, count(*)::int AS lan
+          FROM koi_free_style.koi_contact_clicks
+          WHERE "createdAt" >= ${tu}
+          GROUP BY 1, 2
+        )
+        SELECT COALESCE((
+                 SELECT p."khuVuc" FROM koi_free_style.koi_page_views p
+                 WHERE p."visitorHash" = cc.vh AND p."createdAt"::date = cc.d
+                   AND p."khuVuc" IS NOT NULL
+                 LIMIT 1
+               ), 'Không biết') AS khu,
+               count(*)::int AS nguoi,
+               sum(cc.lan)::int AS lan
+        FROM cc GROUP BY 1 ORDER BY nguoi DESC
+      `.catch(() => [] as { khu: string; nguoi: number; lan: number }[]),
     ]);
 
     // Nhãn nguồn để panel tự dán (heoiu đã có NHAN_NGUON riêng), nên truyền hàm
@@ -1435,6 +1462,14 @@ export class AnalyticsService {
       // panel đã có sẵn.
       nhanKenh: NHAN_KENH,
       ganNhat: ganNhatLocTrung,
+      // Map sang {ten,khach,luot} cho panel vẽ bản đồ (banDoKhuVuc bên heoiu).
+      theoKhuVuc: (
+        vungTho as { khu: string; nguoi: number; lan: number }[]
+      ).map((r) => ({
+        ten: r.khu,
+        khach: Number(r.nguoi) || 0,
+        luot: Number(r.lan) || 0,
+      })),
     };
   }
 
