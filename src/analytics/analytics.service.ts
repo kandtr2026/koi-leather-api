@@ -14,6 +14,7 @@ import {
 } from "./kenh-lien-he";
 import { docIpNoiBo, gopIpNoiBo, laIpNoiBo, type IpNoiBo } from "./ip-noi-bo";
 import { khuVuc } from "./geo";
+import { laNguonAI } from "./nguon-ai";
 import { gomKhachIp, gomTheoKhuVuc, type LuotKhachIp } from "./khach-ip";
 import {
   chuoiNgayVN,
@@ -331,6 +332,12 @@ export class AnalyticsService {
   private nguon(referrer: string | null, host: string, path?: string): string {
     const coMaQuangCao = /[?&](gclid|gbraid|wbraid)=/i.test(path || "");
     if (coMaQuangCao) return "google_ads";
+    // A Khoa 15/12/2026: "Tách từ AI riêng ra". Khách bấm link trong câu trả lời
+    // của ChatGPT / Gemini / Claude / Perplexity / Copilot… Xét TRƯỚC nhánh
+    // google: gemini.google.com không được rơi vào google_organic. ChatGPT còn
+    // gắn ?utm_source=chatgpt.com lên link — lượt đầu thì nằm trên path, các
+    // lượt sau nằm trong referrer (trang mình) nên phải soi cả hai.
+    if (laNguonAI(referrer, path)) return "ai";
     if (!referrer) return "direct";
     let h: string;
     try {
