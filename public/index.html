@@ -53,9 +53,9 @@
        cạnh và bảng số — màu không bao giờ là đường duy nhất để đọc số. */
     /* Khai cả trên .tf-tip: tooltip gắn thẳng vào <body>, nằm ngoài .ng-root nên
        không thừa hưởng biến màu — thiếu dòng này là vạch màu trong tooltip trắng trơn. */
-    .ng-root, .tf-tip { --ng-1:#2a78d6; --ng-2:#eb6834; --ng-3:#1baf7a; --ng-4:#eda100; --ng-5:#e87ba4; --ng-6:#a8a29e; }
+    .ng-root, .tf-tip { --ng-1:#2a78d6; --ng-2:#eb6834; --ng-3:#1baf7a; --ng-4:#eda100; --ng-5:#e87ba4; --ng-6:#7c3aed; --ng-7:#a8a29e; }
     .ng-bg1 { background: var(--ng-1); } .ng-bg2 { background: var(--ng-2); } .ng-bg3 { background: var(--ng-3); }
-    .ng-bg4 { background: var(--ng-4); } .ng-bg5 { background: var(--ng-5); } .ng-bg6 { background: var(--ng-6); }
+    .ng-bg4 { background: var(--ng-4); } .ng-bg5 { background: var(--ng-5); } .ng-bg6 { background: var(--ng-6); } .ng-bg7 { background: var(--ng-7); }
     .ng-than { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 16px 20px 12px; }
     @media (min-width: 1280px) { .ng-than { grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; } }
     .ng-plot { position: relative; height: 240px; margin-left: 44px; }
@@ -73,7 +73,8 @@
     .ng-cols:hover .ng-col:not(:hover) .ng-seg { opacity: .38; }
     .ng-root[data-noi="1"] .ng-seg:not(.ng-bg1), .ng-root[data-noi="2"] .ng-seg:not(.ng-bg2),
     .ng-root[data-noi="3"] .ng-seg:not(.ng-bg3), .ng-root[data-noi="4"] .ng-seg:not(.ng-bg4),
-    .ng-root[data-noi="5"] .ng-seg:not(.ng-bg5), .ng-root[data-noi="6"] .ng-seg:not(.ng-bg6) { opacity: .14; }
+    .ng-root[data-noi="5"] .ng-seg:not(.ng-bg5), .ng-root[data-noi="6"] .ng-seg:not(.ng-bg6),
+    .ng-root[data-noi="7"] .ng-seg:not(.ng-bg7) { opacity: .14; }
     .ng-x { display: flex; margin: 6px 0 0 44px; height: 16px; }
     .ng-x span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; font-size: 11px; line-height: 16px; color: #9ca3af; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .ng-x span.ng-chua { color: #d1d5db; }
@@ -5457,6 +5458,7 @@ const NHAN_NGUON = {
   instagram:      'Instagram',
   tiktok:         'TikTok',
   search_khac:    'Tìm kiếm khác',
+  ai:             'Trợ lý AI (ChatGPT, Gemini, Claude…)',
   internal:       'Bấm từ trang khác trong web',
   other:          'Nguồn khác',
   // Mã cũ trước 16/08/2026, hồi chưa tách Ads khỏi Google. tools/
@@ -5726,7 +5728,10 @@ const NHOM_NGUON = [
   { k: 3, ten: 'Facebook', ma: ['facebook'] },
   { k: 4, ten: 'Gõ thẳng / lưu sẵn', ma: ['direct'] },
   { k: 5, ten: 'Instagram · Zalo · TikTok', ma: ['instagram', 'zalo', 'tiktok'] },
-  { k: 6, ten: 'Nguồn khác', ma: null },
+  // A Khoa 15/12/2026: tách khách từ trợ lý AI thành nhóm riêng. Vị trí trong
+  // mảng = màu cột (ng-bg<i+1>), nên k phải bằng i+1 và "Nguồn khác" đứng cuối.
+  { k: 6, ten: 'Trợ lý AI', ma: ['ai'] },
+  { k: 7, ten: 'Nguồn khác', ma: null },
 ];
 
 /** Tên ngắn của từng mã khi kể thành phần bên trong một nhóm gộp. */
