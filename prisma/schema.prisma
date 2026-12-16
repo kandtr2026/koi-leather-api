@@ -712,12 +712,18 @@ model KoiPageView {
   /// Khu vực dịch từ IP ("Hà Nội", "TP Hồ Chí Minh", "Mỹ"…) — xem geo.ts.
   /// Dịch MỘT lần lúc ghi, đọc là đọc thẳng cột.
   khuVuc      String?
+  /// Mã khách lâu dài (UUID v4 từ localStorage storefront). Khác visitorHash
+  /// (đổi mỗi ngày): mã này sống bao lâu trình duyệt còn localStorage, nên
+  /// nhận ra CÙNG khách khi họ quay lại ngày hôm sau. null = trình duyệt chặn
+  /// localStorage hoặc frontend cũ chưa gửi.
+  visitorId   String?  @db.Uuid
   createdAt   DateTime @default(now())
 
   @@index([createdAt])
   @@index([path])
   @@index([source])
   @@index([visitorHash])
+  @@index([visitorId])
   @@map("koi_page_views")
   @@schema("koi_free_style")
 }
@@ -758,8 +764,11 @@ model KoiPresence {
   ip          String?
   /// Khu vực dịch từ IP (geo.ts), đặt cùng lúc với ip.
   khuVuc      String?
+  /// Mã khách lâu dài — xem ghi chú ở KoiPageView.visitorId.
+  visitorId   String?  @db.Uuid
 
   @@index([lastSeenAt])
+  @@index([visitorId])
   @@map("koi_presence")
   @@schema("koi_free_style")
 }
@@ -812,11 +821,14 @@ model KoiContactClick {
   /// koi_ad_clicks, KHÔNG phải khoá ngoại: donRac() bên ads xoá dòng chưa chốt
   /// sau 120 ngày, có khoá ngoại là nó chặn hoặc xoá lây sang bảng này.
   adToken     String?
+  /// Mã khách lâu dài — xem ghi chú ở KoiPageView.visitorId.
+  visitorId   String?  @db.Uuid
   createdAt   DateTime @default(now())
 
   @@index([createdAt])
   @@index([channel])
   @@index([source])
+  @@index([visitorId])
   @@map("koi_contact_clicks")
   @@schema("koi_free_style")
 }
