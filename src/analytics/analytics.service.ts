@@ -37,6 +37,7 @@ import {
   mocThoiGian,
   type DongTrangKhac,
 } from "./noi-dung";
+import { laUuidV4 } from "./dto/track.dto";
 
 /**
  * Theo dõi lưu lượng truy cập storefront.
@@ -414,6 +415,7 @@ export class AnalyticsService {
     ua: string;
     host: string;
     ping?: boolean;
+    visitorId?: string | null;
   }) {
     const ua = (input.ua || "").slice(0, 400);
 
@@ -441,9 +443,11 @@ export class AnalyticsService {
     // Dịch vùng MỘT lần lúc ghi (geo.ts), đọc sau chỉ đọc cột — khỏi nợ một
     // lần tra cứu cho từng lần mở panel.
     const vung = khuVuc(input.ip);
+    // Mã khách lâu dài: chỉ lưu khi đúng UUID v4, sai → null (không từ chối).
+    const vid = laUuidV4(input.visitorId) ? input.visitorId : null;
 
     // Hiện diện cập nhật cho CẢ nhịp tim lẫn lượt xem thật.
-    await this.capNhatHienDien({ visitorHash, path, source, device, ip: input.ip, vung });
+    await this.capNhatHienDien({ visitorHash, path, source, device, ip: input.ip, vung, visitorId: vid });
 
     this.donRacHienDien();
 
@@ -458,6 +462,7 @@ export class AnalyticsService {
         visitorHash,
         ip: input.ip,
         khuVuc: vung,
+        visitorId: vid,
       },
     });
     return { tracked: true };
@@ -488,6 +493,7 @@ export class AnalyticsService {
     host: string;
     productName?: string | null;
     adToken?: string | null;
+    visitorId?: string | null;
   }) {
     // Đường ghi CÔNG KHAI: ai gọi cũng được, gửi gì cũng được. Không lọc thì
     // bảng đầy rác và ba thẻ kênh trên panel cộng lại không bằng thẻ tổng.
@@ -527,6 +533,9 @@ export class AnalyticsService {
       return { tracked: true, deduped: true };
     }
 
+    // Mã khách lâu dài: chỉ lưu khi đúng UUID v4, sai → null.
+    const vid = laUuidV4(input.visitorId) ? input.visitorId : null;
+
     await this.prisma.koiContactClick.create({
       data: {
         channel: input.channel,
@@ -537,6 +546,7 @@ export class AnalyticsService {
         visitorHash,
         productName: input.productName ? input.productName.slice(0, 200) : null,
         adToken: input.adToken ? input.adToken.slice(0, 64) : null,
+        visitorId: vid,
       },
     });
     return { tracked: true };
@@ -572,6 +582,7 @@ export class AnalyticsService {
     device: string;
     ip: string;
     vung: string | null;
+    visitorId?: string | null;
   }) {
     const now = new Date();
     await this.prisma.koiPresence.upsert({
@@ -585,6 +596,7 @@ export class AnalyticsService {
         // nhịp tim cập nhật — giống source.
         ip: d.ip,
         khuVuc: d.vung,
+        visitorId: d.visitorId ?? null,
         firstSeenAt: now,
         lastSeenAt: now,
       },
@@ -592,7 +604,7 @@ export class AnalyticsService {
         path: d.path,
         device: d.device,
         lastSeenAt: now,
-        // source / ip / khuVuc: cố ý KHÔNG đụng tới. Xem ghi chú trên.
+        // source / ip / khuVuc / visitorId: cố ý KHÔNG đụng tới. Xem ghi chú trên.
       },
     });
   }

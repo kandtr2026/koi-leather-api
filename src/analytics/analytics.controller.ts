@@ -33,7 +33,7 @@ export class AnalyticsTrackController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Ghi một lượt xem trang (ẩn danh)" })
   async track(
-    @Body() body: { path?: string; referrer?: string | null; ping?: boolean },
+    @Body() body: { path?: string; referrer?: string | null; ping?: boolean; visitorId?: string | null },
     @Req() req: Request,
   ): Promise<void> {
     // Sau Vercel/Cloudflare thì req.ip là IP của proxy, không phải của khách.
@@ -51,6 +51,8 @@ export class AnalyticsTrackController {
         // Nhịp tim: khách vẫn đang mở trang cũ. Chỉ làm tươi "đang online",
         // không tính thêm một lượt xem.
         ping: body?.ping === true,
+        // Mã khách lâu dài — xem ma-khach.ts bên storefront.
+        visitorId: body?.visitorId ?? null,
       });
     } catch {
       // Nuốt lỗi: hỏng thống kê thì kệ, tuyệt đối không để nó làm lỗi hiện ra
@@ -79,6 +81,7 @@ export class AnalyticsTrackController {
       referrer?: string | null;
       productName?: string | null;
       adToken?: string | null;
+      visitorId?: string | null;
     },
     @Req() req: Request,
   ): Promise<void> {
@@ -97,6 +100,7 @@ export class AnalyticsTrackController {
         host: (req.headers["host"] as string) || "",
         productName: body?.productName ?? null,
         adToken: body?.adToken ?? null,
+        visitorId: body?.visitorId ?? null,
       });
     } catch {
       // Nuốt lỗi như trên.
