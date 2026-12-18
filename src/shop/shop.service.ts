@@ -186,6 +186,7 @@ export class ShopService {
       has_variants: !!p.hasVariants,
       is_available: p.status === "ACTIVE",
       is_featured: !!p.isFeatured,
+      created_at: p.createdAt ? new Date(p.createdAt).toISOString() : null,
       meta_title: p.metaTitle ?? null,
       meta_description: p.metaDescription ?? null,
       color_family: p.colorFamily ?? null,
@@ -257,6 +258,8 @@ export class ShopService {
     colorFamily: true,
     colorHex: true,
     isFeatured: true,
+    // Ngày đăng: mặt tiền ghi "Đăng ngày …" + nhãn Mới / mục Mới về (A Khoa 18/12/2026).
+    createdAt: true,
     // Hàng phối nhiều tông: thẻ sản phẩm hiện đủ các chấm màu.
     colorLinks: {
       orderBy: { sortOrder: "asc" as const },
